@@ -1,0 +1,575 @@
+import flet as ft
+
+# ============ Constantes de diseño ============
+# Colores (ajustables para personalizar la tienda)
+FONDO_GENERAL = "#090811"
+SUPERFICIE = "#171522"
+SUPERFICIE_TARJETA = "#211D2C"
+TEXTO_PRINCIPAL = "#F5F2FA"
+TEXTO_SECUNDARIO = "#B8B2C4"
+ACENTO_VIOLETA = "#B52CFF"
+ACENTO_BRILLANTE = "#D43BFF"
+BORDE_TENU = "#383044"
+
+# Espaciado y tamaños (ajustables para personalizar la disposici\u00f3n)
+MARGEN_LATERAL = 18
+ESPACIADO_SECCION = 24
+RADIO_ESQUINA = 12
+ALTO_BANNER = 260
+ANCHO_TARJETA_PRODUCTO = 210
+
+
+# ============ Helpers de componentes ============
+
+def _boton_relleno(texto, icono=None, color_fondo=ACENTO_VIOLETA, ancho=None):
+    return ft.FilledButton(
+        texto,
+        icon=icono,
+        style=ft.ButtonStyle(bgcolor=color_fondo),
+        width=ancho,
+    )
+
+
+def _boton_borde(texto, icono=None, ancho=None):
+    return ft.OutlinedButton(
+        texto,
+        icon=icono,
+        style=ft.ButtonStyle(side=ft.Border.all(1, BORDE_TENU)),
+        width=ancho,
+    )
+
+
+def _contenedor(contenido, padding=16, ancho=None, alto=None):
+    return ft.Container(
+        content=contenido,
+        bgcolor=SUPERFICIE_TARJETA,
+        border_radius=RADIO_ESQUINA,
+        padding=padding,
+        width=ancho,
+        height=alto,
+    )
+
+
+def _bloque_imagen_simulada(ancho=60, alto=60, color=SUPERFICIE):
+    return ft.Container(
+        width=ancho,
+        height=alto,
+        bgcolor=color,
+        border_radius=8,
+        border=ft.Border.all(1, BORDE_TENU),
+        alignment=ft.Alignment.CENTER,
+    )
+
+
+# ============ Secciones de la interfaz ============
+
+def _encabezado():
+    # --- Fila 1: logotipo, categor\u00edas, buscador, accesos ---
+    logo = ft.Row(
+        controls=[
+            ft.Container(
+                content=ft.Text("T", size=32, weight=ft.FontWeight.BOLD, color=ACENTO_VIOLETA),
+                bgcolor=SUPERFICIE_TARJETA,
+                border_radius=8,
+                padding=8,
+            ),
+            ft.Text("Textor", size=20, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL),
+        ],
+        spacing=8,
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+    )
+
+    btn_categorias = ft.FilledButton(
+        "Categor\u00edas",
+        icon=ft.Icons.CATEGORY,
+        style=ft.ButtonStyle(bgcolor=SUPERFICIE_TARJETA),
+    )
+
+    campo_busqueda = ft.TextField(
+        hint_text="Buscar productos, marcas o categor\u00edas...",
+        hint_style=ft.TextStyle(color=TEXTO_SECUNDARIO),
+        border=ft.Border.all(1, BORDE_TENU),
+        border_radius=8,
+        filled=True,
+        bgcolor=SUPERFICIE_TARJETA,
+        width=420,
+        content_padding=ft.Padding.symmetric(horizontal=16, vertical=14),
+    )
+    btn_buscar = ft.FilledButton(
+        "",
+        icon=ft.Icons.SEARCH,
+        style=ft.ButtonStyle(bgcolor=ACENTO_VIOLETA),
+        width=44,
+    )
+
+    fila_busqueda = ft.Row(
+        controls=[campo_busqueda, btn_buscar],
+        spacing=8,
+        alignment=ft.MainAxisAlignment.CENTER,
+    )
+
+    def _acceso(icono, texto, contador=False):
+        controles = [
+            ft.Icon(icono, size=18, color=TEXTO_PRINCIPAL),
+            ft.Text(texto, size=13, color=TEXTO_PRINCIPAL),
+        ]
+        if contador:
+            controles.append(
+                ft.Container(
+                    content=ft.Text("0", size=11, color=TEXTO_PRINCIPAL),
+                    bgcolor=ACENTO_VIOLETA,
+                    border_radius=10,
+                    padding=ft.Padding.symmetric(horizontal=6, vertical=2),
+                )
+            )
+        return ft.Container(
+            content=ft.Row(
+                controls=controles,
+                spacing=6,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            bgcolor=SUPERFICIE_TARJETA,
+            border_radius=20,
+            padding=ft.Padding.symmetric(horizontal=12, vertical=8),
+        )
+
+    fila_derecha = ft.Row(
+        controls=[
+            _acceso(ft.Icons.PERSON, "Mi cuenta"),
+            _acceso(ft.Icons.FAVORITE_BORDER, "Favoritos"),
+            _acceso(ft.Icons.SHOPPING_CART, "Carrito", contador=True),
+        ],
+        spacing=12,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+    )
+
+    fila1 = ft.Row(
+        controls=[logo, btn_categorias, fila_busqueda, fila_derecha],
+        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+    )
+
+    # --- Fila 2: navegaci\u00f3n ---
+    def _item_nav(texto, seleccionado=False, insignia=False):
+        color = ACENTO_VIOLETA if seleccionado else TEXTO_SECUNDARIO
+        controles = [
+            ft.Text(
+                texto,
+                size=14,
+                weight=ft.FontWeight.BOLD if seleccionado else ft.FontWeight.NORMAL,
+                color=color,
+            )
+        ]
+        if seleccionado:
+            controles.append(ft.Container(height=2, bgcolor=ACENTO_VIOLETA, border_radius=1))
+        if insignia:
+            controles.append(
+                ft.Container(
+                    content=ft.Text("\u00b7", size=10, color=ACENTO_VIOLETA),
+                    padding=ft.Padding.symmetric(horizontal=4),
+                )
+            )
+        return ft.Container(
+            content=ft.Row(controls=controles, spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            padding=ft.Padding.symmetric(horizontal=16, vertical=8),
+        )
+
+    fila2 = ft.Row(
+        controls=[
+            _item_nav("Inicio", seleccionado=True),
+            _item_nav("Productos"),
+            _item_nav("Ofertas", insignia=True),
+            _item_nav("Gaming"),
+            _item_nav("Marcas"),
+            _item_nav("Ayuda"),
+        ],
+        spacing=0,
+    )
+
+    return ft.Container(
+        content=ft.Column(controls=[fila1, fila2], spacing=16),
+        padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL, vertical=16),
+        bgcolor=FONDO_GENERAL,
+    )
+
+
+def _banner_principal():
+    # Texto izquierda
+    texto_titulo = ft.Text(
+        spans=[
+            ft.TextSpan("Tecnolog\u00eda ", ft.TextStyle(size=34, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL)),
+            ft.TextSpan("que destaca", ft.TextStyle(size=34, weight=ft.FontWeight.BOLD, color=ACENTO_VIOLETA)),
+        ],
+    )
+    texto_subtitulo = ft.Text(
+        "Laptops, PCs, componentes, monitores y accesorios con el rendimiento, dise\u00f1o y calidad que necesitas.",
+        size=16,
+        color=TEXTO_SECUNDARIO,
+    )
+
+    btn_ver_productos = _boton_relleno("Ver productos", icono=ft.Icons.SHOPPING_CART, color_fondo=ACENTO_BRILLANTE, ancho=160)
+    btn_ofertas = _boton_borde("Descubrir ofertas", icono=ft.Icons.LOCAL_OFFER, ancho=180)
+
+    columna_izq = ft.Column(
+        controls=[
+            texto_titulo,
+            ft.Container(height=12),
+            texto_subtitulo,
+            ft.Container(height=20),
+            ft.Row(controls=[btn_ver_productos, ft.Container(width=12), btn_ofertas], spacing=0),
+        ],
+        spacing=0,
+        expand=True,
+    )
+
+    # Bloques visuales simulando productos (derecha)
+    def _bloque_producto(icono_nombre, etiqueta):
+        return ft.Container(
+            content=ft.Column(
+                controls=[
+                    _bloque_imagen_simulada(ancho=56, alto=56),
+                    ft.Container(height=8),
+                    ft.Icon(icono_nombre, size=20, color=ACENTO_VIOLETA),
+                    ft.Container(height=6),
+                    ft.Text(etiqueta, size=11, color=TEXTO_SECUNDARIO, text_align=ft.TextAlign.CENTER),
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=0,
+            ),
+            width=90,
+        )
+
+    composicion = ft.Row(
+        controls=[
+            _bloque_producto(ft.Icons.LAPTOP, "Laptop"),
+            _bloque_producto(ft.Icons.DESKTOP_WINDOWS, "PC gamer"),
+            _bloque_producto(ft.Icons.MONITOR, "Monitor"),
+            _bloque_producto(ft.Icons.HEADPHONES, "Aud\u00edfonos"),
+            _bloque_producto(ft.Icons.KEYBOARD, "Teclado"),
+            _bloque_producto(ft.Icons.MOUSE, "Rat\u00f3n"),
+            _bloque_producto(ft.Icons.PHONE, "Tel\u00e9fono"),
+        ],
+        spacing=10,
+        alignment=ft.MainAxisAlignment.CENTER,
+        vertical_alignment=ft.CrossAxisAlignment.END,
+    )
+
+    columna_der = ft.Container(
+        content=composicion,
+        alignment=ft.Alignment.CENTER,
+        expand=True,
+    )
+
+    indicadores = ft.Row(
+        controls=[
+            ft.Container(width=8, height=8, bgcolor=ACENTO_VIOLETA, border_radius=4),
+            ft.Container(width=8, height=8, bgcolor=BORDE_TENU, border_radius=4),
+            ft.Container(width=8, height=8, bgcolor=BORDE_TENU, border_radius=4),
+        ],
+        spacing=6,
+        alignment=ft.MainAxisAlignment.CENTER,
+    )
+
+    fila_contenido = ft.Row(
+        controls=[columna_izq, ft.Container(width=30), columna_der],
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+    )
+
+    return ft.Container(
+        content=ft.Column(
+            controls=[
+                ft.Container(content=fila_contenido, padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL, vertical=20)),
+                ft.Container(content=indicadores, alignment=ft.Alignment.CENTER, padding=ft.Padding.symmetric(vertical=12)),
+            ],
+            spacing=0,
+        ),
+        bgcolor=SUPERFICIE,
+        border_radius=RADIO_ESQUINA,
+        padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL, vertical=24),
+    )
+
+
+def _fila_categorias():
+    categorias = [
+        ("Laptops", ft.Icons.LAPTOP),
+        ("PCs", ft.Icons.DESKTOP_WINDOWS),
+        ("Componentes", ft.Icons.MEMORY),
+        ("Monitores", ft.Icons.MONITOR),
+        ("Audio", ft.Icons.HEADPHONES),
+        ("Gaming", ft.Icons.GAMEPAD),
+    ]
+
+    tarjetas = []
+    for nombre, icono_nombre in categorias:
+        tarjeta = ft.Container(
+            content=ft.Column(
+                controls=[
+                    _bloque_imagen_simulada(ancho=52, alto=52),
+                    ft.Container(height=10),
+                    ft.Icon(icono_nombre, size=22, color=ACENTO_VIOLETA),
+                    ft.Container(height=8),
+                    ft.Text(nombre, size=14, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL, text_align=ft.TextAlign.CENTER),
+                    ft.Container(height=6),
+                    ft.Text("Ver productos \u203a", size=12, color=ACENTO_VIOLETA),
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=0,
+            ),
+            bgcolor=SUPERFICIE_TARJETA,
+            border_radius=RADIO_ESQUINA,
+            padding=16,
+            width=150,
+        )
+        tarjetas.append(tarjeta)
+
+    return ft.Container(
+        content=ft.Row(controls=tarjetas, wrap=True, spacing=12, run_spacing=12),
+        padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL),
+    )
+
+
+def _tarjeta_producto(nombre, especificaciones, precio, precio_anterior=None, etiqueta=None):
+    # Esquina superior derecha: coraz\u00f3n decorativo
+    corazon = ft.Container(
+        content=ft.Icon(ft.Icons.FAVORITE_BORDER, size=16, color=TEXTO_SECUNDARIO),
+        bgcolor=SUPERFICIE,
+        border_radius=20,
+        padding=6,
+        right=12,
+        top=12,
+    )
+
+    # Etiqueta (Más vendido / Oferta)
+    badge = None
+    if etiqueta:
+        badge = ft.Container(
+            content=ft.Text(etiqueta, size=10, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL),
+            bgcolor=ACENTO_VIOLETA,
+            border_radius=4,
+            padding=ft.Padding.symmetric(horizontal=6, vertical=2),
+            left=12,
+            top=12,
+        )
+
+    imagen_con_badges = ft.Stack(
+        controls=[
+            _bloque_imagen_simulada(ancho=ANCHO_TARJETA_PRODUCTO - 32, alto=140),
+            corazon,
+        ] + ([badge] if badge else []),
+    )
+
+    precio_texto = ft.Text(precio, size=16, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL)
+    if precio_anterior:
+        precio_fila = ft.Row(
+            controls=[
+                precio_texto,
+                ft.Container(width=6),
+                ft.Text(precio_anterior, size=12, color=TEXTO_SECUNDARIO),
+            ],
+            spacing=0,
+        )
+    else:
+        precio_fila = precio_texto
+
+    btn_agregar = _boton_relleno("Agregar al carrito", icono=ft.Icons.SHOPPING_CART, ancho=ANCHO_TARJETA_PRODUCTO - 32)
+
+    contenido = ft.Column(
+        controls=[
+            ft.Container(
+                content=imagen_con_badges,
+                alignment=ft.Alignment.CENTER,
+            ),
+            ft.Container(height=12),
+            ft.Text(nombre, size=14, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS),
+            ft.Container(height=6),
+            ft.Text(especificaciones, size=12, color=TEXTO_SECUNDARIO, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS),
+            ft.Container(height=10),
+            precio_fila,
+            ft.Container(height=10),
+            btn_agregar,
+        ],
+        spacing=0,
+    )
+
+    return ft.Container(
+        content=contenido,
+        bgcolor=SUPERFICIE_TARJETA,
+        border_radius=RADIO_ESQUINA,
+        padding=16,
+        width=ANCHO_TARJETA_PRODUCTO,
+    )
+
+
+def _productos_destacados():
+    productos = [
+        {
+            "nombre": "Laptop ASUS Vivobook 15",
+            "especificaciones": "Intel Core i5 \u00b7 16 GB RAM \u00b7 512 GB SSD \u00b7 15.6\" FHD",
+            "precio": "$799.00",
+            "etiqueta": "M\u00e1s vendido",
+        },
+        {
+            "nombre": "PC Gaming Textor T1",
+            "especificaciones": "AMD Ryzen 7 5700 \u00b7 RTX 4060 \u00b7 16 GB RAM \u00b7 1 TB SSD",
+            "precio": "$1,249.00",
+            "precio_anterior": "$1,399.00",
+            "etiqueta": "Oferta",
+        },
+        {
+            "nombre": "Tarjeta Gr\u00e1fica NVIDIA RTX 4060",
+            "especificaciones": "8 GB GDDR6 \u00b7 Ray Tracing \u00b7 DLSS 3",
+            "precio": "$329.00",
+        },
+        {
+            "nombre": "Monitor LG UltraGear 27\"",
+            "especificaciones": "27\" QHD (2560 \u00d7 1440) \u00b7 165 Hz \u00b7 1 ms \u00b7 IPS",
+            "precio": "$369.00",
+        },
+        {
+            "nombre": "Aud\u00edfonos Gaming Logitech G Pro X",
+            "especificaciones": "Sonido 7.1 \u00b7 Micr\u00f3fono Blue VO!CE \u00b7 Conexi\u00f3n USB",
+            "precio": "$129.00",
+        },
+    ]
+
+    tarjetas = [_tarjeta_producto(p["nombre"], p["especificaciones"], p["precio"], p.get("precio_anterior"), p.get("etiqueta")) for p in productos]
+
+    encabezado_seccion = ft.Row(
+        controls=[
+            ft.Text("Productos destacados", size=20, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL),
+            ft.Container(expand=True),
+            ft.Text("Ver todos los productos \u203a", size=14, color=ACENTO_VIOLETA, weight=ft.FontWeight.BOLD),
+        ],
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+    )
+
+    return ft.Container(
+        content=ft.Column(
+            controls=[
+                encabezado_seccion,
+                ft.Container(height=16),
+                ft.Row(controls=tarjetas, wrap=True, spacing=16, run_spacing=16),
+            ],
+            spacing=0,
+        ),
+        padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL),
+    )
+
+
+def _banner_ofertas():
+    texto_titulo = ft.Text(
+        spans=[
+            ft.TextSpan("Ofertas especiales ", ft.TextStyle(size=24, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL)),
+            ft.TextSpan("de la semana", ft.TextStyle(size=24, weight=ft.FontWeight.BOLD, color=ACENTO_VIOLETA)),
+        ],
+    )
+    texto_subtitulo = ft.Text("Descuentos en laptops, componentes, perifericos y m\u00e1s.", size=14, color=TEXTO_SECUNDARIO)
+    btn_ver_ofertas = _boton_borde("Ver ofertas \u203a", icono=ft.Icons.STORE, ancho=140)
+
+    motivo = ft.Row(
+        controls=[
+            _bloque_imagen_simulada(ancho=40, alto=40, color=SUPERFICIE),
+            _bloque_imagen_simulada(ancho=40, alto=40, color=SUPERFICIE),
+            _bloque_imagen_simulada(ancho=40, alto=40, color=SUPERFICIE),
+        ],
+        spacing=8,
+        alignment=ft.MainAxisAlignment.END,
+    )
+
+    return ft.Container(
+        content=ft.Row(
+            controls=[
+                ft.Column(
+                    controls=[
+                        texto_titulo,
+                        ft.Container(height=8),
+                        texto_subtitulo,
+                        ft.Container(height=16),
+                        btn_ver_ofertas,
+                    ],
+                    spacing=0,
+                    expand=True,
+                ),
+                motivo,
+            ],
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        ),
+        bgcolor=SUPERFICIE,
+        border_radius=RADIO_ESQUINA,
+        padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL, vertical=24),
+    )
+
+
+def _fila_beneficios():
+    beneficios = [
+        ("Env\u00edo r\u00e1pido", "Recibe tu pedido en 24 a 72 horas.", ft.Icons.LOCAL_SHIPPING),
+        ("Garant\u00eda", "Hasta 12 meses en productos seleccionados.", ft.Icons.VERIFIED),
+        ("Pago seguro", "Tus compras est\u00e1n protegidas.", ft.Icons.PAYMENT),
+        ("Soporte especializado", "Te ayudamos antes y despu\u00e9s de tu compra.", ft.Icons.HELP),
+    ]
+
+    tarjetas = []
+    for titulo, descripcion, icono_nombre in beneficios:
+        tarjeta = ft.Container(
+            content=ft.Row(
+                controls=[
+                    ft.Container(
+                        content=ft.Icon(icono_nombre, size=24, color=ACENTO_VIOLETA),
+                        bgcolor=SUPERFICIE,
+                        border_radius=10,
+                        padding=12,
+                    ),
+                    ft.Container(width=16),
+                    ft.Column(
+                        controls=[
+                            ft.Text(titulo, size=15, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL),
+                            ft.Container(height=4),
+                            ft.Text(descripcion, size=13, color=TEXTO_SECUNDARIO),
+                        ],
+                        spacing=0,
+                        expand=True,
+                    ),
+                ],
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=0,
+            ),
+            bgcolor=SUPERFICIE_TARJETA,
+            border_radius=RADIO_ESQUINA,
+            padding=16,
+        )
+        tarjetas.append(tarjeta)
+
+    return ft.Container(
+        content=ft.Row(controls=tarjetas, wrap=True, spacing=12, run_spacing=12),
+        padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL),
+    )
+
+
+# ============ Ensamblado de la p\u00e1gina ============
+
+def build_app(page: ft.Page):
+    page.title = "Tech Store"
+    page.bgcolor = FONDO_GENERAL
+    page.padding = 0
+    page.spacing = 0
+
+    contenido = ft.Column(
+        controls=[
+            _encabezado(),
+            ft.Container(height=ESPACIADO_SECCION),
+            _banner_principal(),
+            ft.Container(height=ESPACIADO_SECCION),
+            _fila_categorias(),
+            ft.Container(height=ESPACIADO_SECCION),
+            _productos_destacados(),
+            ft.Container(height=ESPACIADO_SECCION),
+            _banner_ofertas(),
+            ft.Container(height=ESPACIADO_SECCION),
+            _fila_beneficios(),
+            ft.Container(height=ESPACIADO_SECCION),
+        ],
+        scroll=ft.ScrollMode.AUTO,
+        spacing=0,
+    )
+
+    page.add(contenido)

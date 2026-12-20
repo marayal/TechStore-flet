@@ -1,6 +1,47 @@
-from database.catalogo import CATALOGO_PRODUCTOS
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+from database.catalogo import CATALOGO_PRODUCTOS, obtener_producto_por_id as buscar_producto
+
+
+def es_oferta(producto):
+    """Un descuento válido mayor que cero convierte el producto en oferta."""
+    descuento = producto.get("descuento")
+    if isinstance(descuento, bool):
+        return False
+    try:
+        valor = Decimal(str(descuento))
+    except (InvalidOperation, TypeError, ValueError):
+        return False
+    return valor.is_finite() and 0 < valor <= 100
+
+
+def calcular_precio_oferta(precio_anterior, descuento):
+    """Calcula el precio final con dos decimales."""
+    precio = Decimal(str(precio_anterior))
+    porcentaje = Decimal(str(descuento))
+    return (precio * (1 - porcentaje / 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def preparar_producto(producto):
+    if producto is None:
+        return None
+    resultado = producto.copy()
+    if resultado.get("precio") is None and es_oferta(resultado):
+        resultado["precio"] = calcular_precio_oferta(resultado["precio_anterior"], resultado["descuento"])
+    return resultado
+
+
+def obtener_catalogo_productos():
+    return [preparar_producto(producto) for producto in CATALOGO_PRODUCTOS]
+
+
+def obtener_producto_por_id(producto_id):
+    return preparar_producto(buscar_producto(producto_id))
 
 
 def obtener_productos_por_categoria(categoria):
-    """Devuelve los productos de la categoría seleccionada."""
-    return [producto for producto in CATALOGO_PRODUCTOS if producto["categoria"] == categoria]
+    return [producto for producto in obtener_catalogo_productos() if producto["categoria"] == categoria]
+
+
+def obtener_productos_en_oferta():
+    return [producto for producto in obtener_catalogo_productos() if es_oferta(producto)]

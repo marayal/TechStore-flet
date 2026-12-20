@@ -1,6 +1,11 @@
 import flet as ft
-from database.catalogo import CATALOGO_PRODUCTOS, CATEGORIAS_PRODUCTO
-from backend.catalogo import obtener_productos_por_categoria
+from database.catalogo import CATEGORIAS_PRODUCTO
+from backend.catalogo import (
+    es_oferta,
+    obtener_catalogo_productos,
+    obtener_productos_en_oferta,
+    obtener_productos_por_categoria,
+)
 from backend.carrito import Carrito
 # ============ Constantes de diseño ============
 # Colores (ajustables para personalizar la tienda)
@@ -78,7 +83,7 @@ def _bloque_imagen_simulada(ancho=60, alto=60, color=SUPERFICIE):
 
 # ============ Secciones de la interfaz ============
 
-def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, navegacion):
+def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, navegacion):
     # --- Fila 1: logotipo, categor\u00edas, buscador, accesos ---
     logo = ft.Row(
         controls=[
@@ -207,7 +212,7 @@ def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_cate
         controls=[
             item_nav("Inicio", al_click=al_inicio),
             ft.Container(content=menu_productos, padding=ft.Padding.symmetric(horizontal=16, vertical=8)),
-            item_nav("Ofertas", insignia=True),
+            item_nav("Ofertas", al_click=al_ofertas, insignia=True),
             item_nav("Gaming"),
             item_nav("Marcas"),
             item_nav("Ayuda"),
@@ -222,7 +227,7 @@ def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_cate
     )
 
 
-def _banner_principal(al_ver_todos):
+def _banner_principal(al_ver_todos, al_ofertas):
     # Texto izquierda
     texto_titulo = ft.Text(
         spans=[
@@ -239,7 +244,7 @@ def _banner_principal(al_ver_todos):
     btn_ver_productos = _boton_relleno("Ver productos", icono=ft.Icons.SHOPPING_CART, color_fondo=ACENTO_BRILLANTE, ancho=160)
     btn_ofertas = _boton_borde("Descubrir ofertas", icono=ft.Icons.LOCAL_OFFER, ancho=180)
     btn_ver_productos.on_click = al_ver_todos
-    btn_ofertas.on_click = al_ver_todos
+    btn_ofertas.on_click = al_ofertas
 
     columna_izq = ft.Column(
         controls=[
@@ -366,7 +371,7 @@ def _tarjeta_producto(producto, al_agregar):
     especificaciones = producto["descripcion"]
     precio = producto["precio"]
     precio_anterior = producto["precio_anterior"]
-    etiqueta = producto["etiqueta"]
+    etiqueta = (f"−{producto['descuento']:g}%" if es_oferta(producto) else producto["etiqueta"])
     imagen = producto["imagen"]    # Esquina superior derecha: coraz\u00f3n decorativo
     corazon = ft.Container(
         content=ft.Icon(ft.Icons.FAVORITE_BORDER, size=16, color=TEXTO_SECUNDARIO),
@@ -419,7 +424,8 @@ def _tarjeta_producto(producto, al_agregar):
             controls=[
                 precio_texto,
                 ft.Container(width=6),
-                ft.Text(f"${precio_anterior:,.2f}", size=12, color=TEXTO_SECUNDARIO),
+                ft.Text(f"${precio_anterior:,.2f}", size=12, color=TEXTO_SECUNDARIO,
+                        style=ft.TextStyle(decoration=ft.TextDecoration.LINE_THROUGH, decoration_color="#FF0000")),
             ],
             spacing=0,
         )
@@ -472,7 +478,7 @@ def _tarjeta_producto(producto, al_agregar):
 
 
 def _productos_destacados(al_agregar, al_ver_todos=None):
-    productos = [p for p in CATALOGO_PRODUCTOS if p["destacado"]]
+    productos = [p for p in obtener_catalogo_productos() if p["destacado"]]
     tarjetas = [_tarjeta_producto(p, al_agregar) for p in productos]
 
     texto_ver_todos = ft.Text(
@@ -515,9 +521,10 @@ def _productos_destacados(al_agregar, al_ver_todos=None):
 
 def _todos_los_productos(al_agregar):
     # Reutiliza el cat\u00e1logo temporal y la misma tarjeta de producto
-    if CATALOGO_PRODUCTOS:
+    productos = obtener_catalogo_productos()
+    if productos:
         cuadricula = ft.Row(
-            controls=[_tarjeta_producto(p, al_agregar) for p in CATALOGO_PRODUCTOS],
+            controls=[_tarjeta_producto(p, al_agregar) for p in productos],
             wrap=True,
             spacing=ESPACIADO_CUADRICULA,
             run_spacing=ESPACIADO_CUADRICULA,
@@ -542,7 +549,7 @@ def _todos_los_productos(al_agregar):
     )
 
 
-def _banner_ofertas(al_ver_todos):
+def _banner_ofertas(al_ofertas):
     texto_titulo = ft.Text(
         spans=[
             ft.TextSpan("Ofertas especiales ", ft.TextStyle(size=24, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL)),
@@ -551,7 +558,7 @@ def _banner_ofertas(al_ver_todos):
     )
     texto_subtitulo = ft.Text("Descuentos en laptops, componentes, perifericos y m\u00e1s.", size=14, color=TEXTO_SECUNDARIO)
     btn_ver_ofertas = _boton_borde("Ver ofertas \u203a", icono=ft.Icons.STORE, ancho=140)
-    btn_ver_ofertas.on_click = al_ver_todos
+    btn_ver_ofertas.on_click = al_ofertas
 
     motivo = ft.Row(
         controls=[
@@ -781,7 +788,7 @@ def build_app(page: ft.Page):
 
     def actualizar_navegacion(seleccion):
         for nombre, etiqueta in navegacion.items():
-            if nombre in ("Inicio", "Productos"):
+            if nombre in ("Inicio", "Productos", "Ofertas"):
                 etiqueta.color = ACENTO_VIOLETA if nombre == seleccion else TEXTO_SECUNDARIO
                 etiqueta.weight = ft.FontWeight.BOLD if nombre == seleccion else ft.FontWeight.NORMAL
                 etiqueta.update()
@@ -803,19 +810,18 @@ def build_app(page: ft.Page):
         actualizar_navegacion("Productos")
         await contenido.scroll_to(scroll_key=ft.ScrollKey(CLAVE_SECCION_TODOS), duration=500)
 
-    async def filtrar_categoria(categoria):
-        productos = obtener_productos_por_categoria(categoria)
+    async def mostrar_productos_filtrados(titulo, productos, mensaje, seleccion):
         tarjetas = [_tarjeta_producto(p, agregar_al_carrito) for p in productos]
         seccion_filtrada.content = ft.Column(
             controls=[
                 ft.Row(controls=[
-                    ft.Text(categoria, size=20, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL, expand=True),
+                    ft.Text(titulo, size=20, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL, expand=True),
                     ft.TextButton("Quitar filtro", on_click=ir_a_todos_los_productos),
                 ]),
                 ft.Container(height=16),
                 ft.Row(controls=tarjetas, wrap=True, spacing=ESPACIADO_CUADRICULA,
                        run_spacing=ESPACIADO_CUADRICULA) if tarjetas else
-                ft.Text("Todavía no hay productos en esta categoría.", color=TEXTO_SECUNDARIO),
+                ft.Text(mensaje, color=TEXTO_SECUNDARIO),
             ],
             spacing=0,
         )
@@ -824,8 +830,20 @@ def build_app(page: ft.Page):
             seccion.update()
         seccion_filtrada.visible = True
         seccion_filtrada.update()
-        actualizar_navegacion("Productos")
+        actualizar_navegacion(seleccion)
         await contenido.scroll_to(offset=0, duration=300)
+
+    async def filtrar_categoria(categoria):
+        await mostrar_productos_filtrados(
+            categoria, obtener_productos_por_categoria(categoria),
+            "Todavía no hay productos en esta categoría.", "Productos",
+        )
+
+    async def ir_a_ofertas(e=None):
+        await mostrar_productos_filtrados(
+            "Ofertas", obtener_productos_en_oferta(),
+            "No hay ofertas disponibles por el momento.", "Ofertas",
+        )
 
     inicio_secciones = [
         _fila_categorias(filtrar_categoria),
@@ -834,16 +852,16 @@ def build_app(page: ft.Page):
         ft.Container(height=ESPACIADO_SECCION),
         _todos_los_productos(agregar_al_carrito),
         ft.Container(height=ESPACIADO_SECCION),
-        _banner_ofertas(ir_a_todos_los_productos),
+        _banner_ofertas(ir_a_ofertas),
         ft.Container(height=ESPACIADO_SECCION),
         _fila_beneficios(),
         ft.Container(height=ESPACIADO_SECCION),
     ]
     contenido.controls = [
         _encabezado(contador_carrito, abrir_carrito, ir_inicio, ir_a_todos_los_productos,
-                    filtrar_categoria, navegacion),
+                    filtrar_categoria, ir_a_ofertas, navegacion),
         ft.Container(height=ESPACIADO_SECCION),
-        _banner_principal(ir_a_todos_los_productos),
+        _banner_principal(ir_a_todos_los_productos, ir_a_ofertas),
         ft.Container(height=ESPACIADO_SECCION),
         seccion_filtrada,
         *inicio_secciones,

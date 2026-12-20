@@ -1,5 +1,5 @@
 from decimal import Decimal, InvalidOperation
-from database.catalogo import obtener_producto_por_id
+from backend.catalogo import obtener_producto_por_id
 
 DESIMALES = 2
 

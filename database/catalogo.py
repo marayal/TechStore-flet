@@ -1,4 +1,5 @@
 # Catalogo temporal de productos (sera sustituido por SQLite en futuras clases)
+# precio=None calcula la oferta usando precio_anterior y descuento en el backend.
 # Edita manualmente los valores de cada diccionario.
 
 CATALOGO_PRODUCTOS = [
@@ -103,10 +104,10 @@ CATALOGO_PRODUCTOS = [
         "nombre": "Monitor 4K 27\"",
         "categoria": "Monitores",
         "descripcion": "27\" UHD (3840 × 2160) · 60 Hz · IPS",
-        "precio": 449.00,
-        "precio_anterior": None,
-        "descuento": None,
-        "etiqueta": None,
+        "precio": None,
+        "precio_anterior": 449.00,
+        "descuento": 10,
+        "etiqueta": "Oferta",
         "destacado": False,
         "imagen": "images/monitor_4k.svg",
     },
@@ -115,10 +116,10 @@ CATALOGO_PRODUCTOS = [
         "nombre": "SSD NVMe 1 TB",
         "categoria": "Componentes",
         "descripcion": "Lectura 3500 MB/s · PCIe 3.0 · M.2",
-        "precio": 99.00,
-        "precio_anterior": None,
-        "descuento": None,
-        "etiqueta": None,
+        "precio": None,
+        "precio_anterior": 99.00,
+        "descuento": 20,
+        "etiqueta": "Oferta",
         "destacado": False,
         "imagen": "images/ssd_nvme.svg",
     },

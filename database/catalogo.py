@@ -127,3 +127,10 @@ CATALOGO_PRODUCTOS = [
 
 def obtener_producto_por_id(producto_id):
     return next((producto for producto in CATALOGO_PRODUCTOS if producto["id"] == producto_id), None)
+
+# Categorías disponibles en el menú. Añade aquí las que necesites.
+CATEGORIAS_PRODUCTO = (
+    "Laptops", "PCs", "Componentes", "Monitores", "Audio", "Gaming",
+    "Smartphones", "Tablets", "Impresoras", "Redes", "Almacenamiento",
+    "Teclados", "Ratones", "Cámaras", "Accesorios",
+)

@@ -7,16 +7,17 @@ from backend.catalogo import (
     obtener_productos_por_categoria,
 )
 from backend.carrito import Carrito
+from frontend.temas import MODOS_TEMA, aplicar_tema
 # ============ Constantes de diseño ============
 # Colores (ajustables para personalizar la tienda)
-FONDO_GENERAL = "#090811"
-SUPERFICIE = "#171522"
-SUPERFICIE_TARJETA = "#211D2C"
-TEXTO_PRINCIPAL = "#F5F2FA"
-TEXTO_SECUNDARIO = "#B8B2C4"
-ACENTO_VIOLETA = "#B52CFF"
-ACENTO_BRILLANTE = "#D43BFF"
-BORDE_TENU = "#383044"
+FONDO_GENERAL = ft.Colors.SURFACE
+SUPERFICIE = ft.Colors.SURFACE_CONTAINER_LOW
+SUPERFICIE_TARJETA = ft.Colors.SURFACE_CONTAINER_HIGH
+TEXTO_PRINCIPAL = ft.Colors.ON_SURFACE
+TEXTO_SECUNDARIO = ft.Colors.ON_SURFACE_VARIANT
+ACENTO_VIOLETA = ft.Colors.PRIMARY
+ACENTO_BRILLANTE = ft.Colors.SECONDARY
+BORDE_TENU = ft.Colors.OUTLINE_VARIANT
 
 # Espaciado y tamaños (ajustables para personalizar la disposici\u00f3n)
 MARGEN_LATERAL = 18
@@ -83,7 +84,7 @@ def _bloque_imagen_simulada(ancho=60, alto=60, color=SUPERFICIE):
 
 # ============ Secciones de la interfaz ============
 
-def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, navegacion):
+def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, navegacion, selector_tema):
     # --- Fila 1: logotipo, categor\u00edas, buscador, accesos ---
     logo = ft.Row(
         controls=[
@@ -158,6 +159,7 @@ def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_cate
 
     fila_derecha = ft.Row(
         controls=[
+            selector_tema,
             _acceso(ft.Icons.PERSON, "Mi cuenta"),
             _acceso(ft.Icons.FAVORITE_BORDER, "Favoritos"),
             _acceso(ft.Icons.SHOPPING_CART, "Carrito", contador=True, al_click=al_abrir_carrito),
@@ -386,7 +388,7 @@ def _tarjeta_producto(producto, al_agregar):
     badge = None
     if etiqueta:
         badge = ft.Container(
-            content=ft.Text(etiqueta, size=10, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL),
+            content=ft.Text(etiqueta, size=10, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_PRIMARY),
             bgcolor=ACENTO_VIOLETA,
             border_radius=4,
             padding=ft.Padding.symmetric(horizontal=6, vertical=2),
@@ -643,6 +645,7 @@ def _fila_beneficios():
 
 def build_app(page: ft.Page):
     page.title = "Tech Store"
+    aplicar_tema(page, "Oscuro")
     page.bgcolor = FONDO_GENERAL
     page.padding = 0
     page.spacing = 0
@@ -651,7 +654,25 @@ def build_app(page: ft.Page):
     carrito = Carrito()
     navegacion = {}
     botones_usados = {}
-    contador_carrito = ft.Text("0", size=11, color=TEXTO_PRINCIPAL)
+    contador_carrito = ft.Text("0", size=11, color=ft.Colors.ON_PRIMARY)
+    etiqueta_tema = ft.Text("Tema: Oscuro", size=13, color=TEXTO_PRINCIPAL)
+
+    def cambiar_tema(modo):
+        aplicar_tema(page, modo)
+        etiqueta_tema.value = f"Tema: {modo}"
+        etiqueta_tema.update()
+        page.update()
+
+    selector_tema = ft.PopupMenuButton(
+        content=ft.Row(
+            controls=[ft.Icon(ft.Icons.PALETTE, size=18, color=TEXTO_PRINCIPAL),
+                      etiqueta_tema, ft.Icon(ft.Icons.ARROW_DROP_DOWN, size=18, color=TEXTO_SECUNDARIO)],
+            spacing=4, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        ),
+        items=[ft.PopupMenuItem(content=ft.Text(modo), on_click=lambda e, modo=modo: cambiar_tema(modo))
+               for modo in MODOS_TEMA],
+        tooltip="Cambiar modo de visualización",
+    )
     fondo_carrito = ft.Container(
         visible=False,
         bgcolor="#99000000",
@@ -859,7 +880,7 @@ def build_app(page: ft.Page):
     ]
     contenido.controls = [
         _encabezado(contador_carrito, abrir_carrito, ir_inicio, ir_a_todos_los_productos,
-                    filtrar_categoria, ir_a_ofertas, navegacion),
+                    filtrar_categoria, ir_a_ofertas, navegacion, selector_tema),
         ft.Container(height=ESPACIADO_SECCION),
         _banner_principal(ir_a_todos_los_productos, ir_a_ofertas),
         ft.Container(height=ESPACIADO_SECCION),

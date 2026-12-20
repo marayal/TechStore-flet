@@ -1,5 +1,5 @@
 import flet as ft
-
+from frontend.catalogo import CATALOGO_PRODUCTOS
 # ============ Constantes de diseño ============
 # Colores (ajustables para personalizar la tienda)
 FONDO_GENERAL = "#090811"
@@ -17,6 +17,12 @@ ESPACIADO_SECCION = 24
 RADIO_ESQUINA = 12
 ALTO_BANNER = 260
 ANCHO_TARJETA_PRODUCTO = 210
+ESPACIADO_CUADRICULA = 16
+
+# Claves y textos de la secci\u00f3n "Todos los productos" (ajustables)
+CLAVE_SECCION_TODOS = "todos_los_productos"
+TITULO_TODOS_LOS_PRODUCTOS = "Todos los productos"
+MENSAJE_CATALOGO_VACIO = "No hay productos disponibles por el momento."
 
 
 # ============ Helpers de componentes ============
@@ -328,8 +334,14 @@ def _fila_categorias():
     )
 
 
-def _tarjeta_producto(nombre, especificaciones, precio, precio_anterior=None, etiqueta=None):
-    # Esquina superior derecha: coraz\u00f3n decorativo
+def _tarjeta_producto(producto):
+    # Datos obtenidos desde el catalogo temporal (frontend/catalogo.py)
+    nombre = producto["nombre"]
+    especificaciones = producto["descripcion"]
+    precio = producto["precio"]
+    precio_anterior = producto["precio_anterior"]
+    etiqueta = producto["etiqueta"]
+    imagen = producto["imagen"]    # Esquina superior derecha: coraz\u00f3n decorativo
     corazon = ft.Container(
         content=ft.Icon(ft.Icons.FAVORITE_BORDER, size=16, color=TEXTO_SECUNDARIO),
         bgcolor=SUPERFICIE,
@@ -351,20 +363,28 @@ def _tarjeta_producto(nombre, especificaciones, precio, precio_anterior=None, et
             top=12,
         )
 
+    imagen_control = ft.Image(
+        src=imagen,
+        width=ANCHO_TARJETA_PRODUCTO - 32,
+        height=140,
+        fit=ft.BoxFit.CONTAIN,
+        error_content=ft.Icon(ft.Icons.IMAGE, size=40, color=TEXTO_SECUNDARIO),
+    )
+
     imagen_con_badges = ft.Stack(
         controls=[
-            _bloque_imagen_simulada(ancho=ANCHO_TARJETA_PRODUCTO - 32, alto=140),
+            imagen_control,
             corazon,
         ] + ([badge] if badge else []),
     )
 
-    precio_texto = ft.Text(precio, size=16, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL)
+    precio_texto = ft.Text(f"${precio:,.2f}", size=16, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL)
     if precio_anterior:
         precio_fila = ft.Row(
             controls=[
                 precio_texto,
                 ft.Container(width=6),
-                ft.Text(precio_anterior, size=12, color=TEXTO_SECUNDARIO),
+                ft.Text(f"${precio_anterior:,.2f}", size=12, color=TEXTO_SECUNDARIO),
             ],
             spacing=0,
         )
@@ -400,45 +420,31 @@ def _tarjeta_producto(nombre, especificaciones, precio, precio_anterior=None, et
     )
 
 
-def _productos_destacados():
-    productos = [
-        {
-            "nombre": "Laptop ASUS Vivobook 15",
-            "especificaciones": "Intel Core i5 \u00b7 16 GB RAM \u00b7 512 GB SSD \u00b7 15.6\" FHD",
-            "precio": "$799.00",
-            "etiqueta": "M\u00e1s vendido",
-        },
-        {
-            "nombre": "PC Gaming Textor T1",
-            "especificaciones": "AMD Ryzen 7 5700 \u00b7 RTX 4060 \u00b7 16 GB RAM \u00b7 1 TB SSD",
-            "precio": "$1,249.00",
-            "precio_anterior": "$1,399.00",
-            "etiqueta": "Oferta",
-        },
-        {
-            "nombre": "Tarjeta Gr\u00e1fica NVIDIA RTX 4060",
-            "especificaciones": "8 GB GDDR6 \u00b7 Ray Tracing \u00b7 DLSS 3",
-            "precio": "$329.00",
-        },
-        {
-            "nombre": "Monitor LG UltraGear 27\"",
-            "especificaciones": "27\" QHD (2560 \u00d7 1440) \u00b7 165 Hz \u00b7 1 ms \u00b7 IPS",
-            "precio": "$369.00",
-        },
-        {
-            "nombre": "Aud\u00edfonos Gaming Logitech G Pro X",
-            "especificaciones": "Sonido 7.1 \u00b7 Micr\u00f3fono Blue VO!CE \u00b7 Conexi\u00f3n USB",
-            "precio": "$129.00",
-        },
-    ]
+def _productos_destacados(al_ver_todos=None):
+    productos = [p for p in CATALOGO_PRODUCTOS if p["destacado"]]
+    tarjetas = [_tarjeta_producto(p) for p in productos]
 
-    tarjetas = [_tarjeta_producto(p["nombre"], p["especificaciones"], p["precio"], p.get("precio_anterior"), p.get("etiqueta")) for p in productos]
+    texto_ver_todos = ft.Text(
+        "Ver todos los productos \u203a",
+        size=14,
+        color=ACENTO_VIOLETA,
+        weight=ft.FontWeight.BOLD,
+    )
+    enlace_ver_todos = (
+        ft.GestureDetector(
+            content=texto_ver_todos,
+            on_tap=al_ver_todos,
+            mouse_cursor=ft.MouseCursor.CLICK,
+        )
+        if al_ver_todos
+        else texto_ver_todos
+    )
 
     encabezado_seccion = ft.Row(
         controls=[
             ft.Text("Productos destacados", size=20, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL),
             ft.Container(expand=True),
-            ft.Text("Ver todos los productos \u203a", size=14, color=ACENTO_VIOLETA, weight=ft.FontWeight.BOLD),
+            enlace_ver_todos,
         ],
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
     )
@@ -448,7 +454,36 @@ def _productos_destacados():
             controls=[
                 encabezado_seccion,
                 ft.Container(height=16),
-                ft.Row(controls=tarjetas, wrap=True, spacing=16, run_spacing=16),
+                ft.Row(controls=tarjetas, wrap=True, spacing=ESPACIADO_CUADRICULA, run_spacing=ESPACIADO_CUADRICULA),
+            ],
+            spacing=0,
+        ),
+        padding=ft.Padding.symmetric(horizontal=MARGEN_LATERAL),
+    )
+
+
+def _todos_los_productos():
+    # Reutiliza el cat\u00e1logo temporal y la misma tarjeta de producto
+    if CATALOGO_PRODUCTOS:
+        cuadricula = ft.Row(
+            controls=[_tarjeta_producto(p) for p in CATALOGO_PRODUCTOS],
+            wrap=True,
+            spacing=ESPACIADO_CUADRICULA,
+            run_spacing=ESPACIADO_CUADRICULA,
+        )
+    else:
+        cuadricula = ft.Container(
+            content=ft.Text(MENSAJE_CATALOGO_VACIO, size=14, color=TEXTO_SECUNDARIO),
+            padding=ft.Padding.symmetric(vertical=24),
+        )
+
+    return ft.Container(
+        key=ft.ScrollKey(CLAVE_SECCION_TODOS),
+        content=ft.Column(
+            controls=[
+                ft.Text(TITULO_TODOS_LOS_PRODUCTOS, size=20, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL),
+                ft.Container(height=16),
+                cuadricula,
             ],
             spacing=0,
         ),
@@ -552,24 +587,35 @@ def build_app(page: ft.Page):
     page.bgcolor = FONDO_GENERAL
     page.padding = 0
     page.spacing = 0
+    page.scroll = ft.ScrollMode.ALWAYS
 
     contenido = ft.Column(
-        controls=[
-            _encabezado(),
-            ft.Container(height=ESPACIADO_SECCION),
-            _banner_principal(),
-            ft.Container(height=ESPACIADO_SECCION),
-            _fila_categorias(),
-            ft.Container(height=ESPACIADO_SECCION),
-            _productos_destacados(),
-            ft.Container(height=ESPACIADO_SECCION),
-            _banner_ofertas(),
-            ft.Container(height=ESPACIADO_SECCION),
-            _fila_beneficios(),
-            ft.Container(height=ESPACIADO_SECCION),
-        ],
+        controls=[],
         scroll=ft.ScrollMode.AUTO,
         spacing=0,
     )
+
+    async def ir_a_todos_los_productos(e):
+        await contenido.scroll_to(
+            scroll_key=ft.ScrollKey(CLAVE_SECCION_TODOS),
+            duration=500,
+        )
+
+    contenido.controls = [
+        _encabezado(),
+        ft.Container(height=ESPACIADO_SECCION),
+        _banner_principal(),
+        ft.Container(height=ESPACIADO_SECCION),
+        _fila_categorias(),
+        ft.Container(height=ESPACIADO_SECCION),
+        _productos_destacados(al_ver_todos=ir_a_todos_los_productos),
+        ft.Container(height=ESPACIADO_SECCION),
+        _todos_los_productos(),
+        ft.Container(height=ESPACIADO_SECCION),
+        _banner_ofertas(),
+        ft.Container(height=ESPACIADO_SECCION),
+        _fila_beneficios(),
+        ft.Container(height=ESPACIADO_SECCION),
+    ]
 
     page.add(contenido)

@@ -6,6 +6,7 @@ CATALOGO_PRODUCTOS = [
     {
         "id": 1,
         "nombre": "Laptop ASUS Vivobook 15",
+        "marca": "ASUS",
         "categoria": "Laptops",
         "descripcion": "Intel Core i5 · 16 GB RAM · 512 GB SSD · 15.6\" FHD",
         "precio": 799.00,
@@ -18,6 +19,7 @@ CATALOGO_PRODUCTOS = [
     {
         "id": 2,
         "nombre": "PC Gaming Textor T1",
+        "marca": "Textor",
         "categoria": "PCs",
         "categorias_adicionales": ["Gaming"],
         "descripcion": "AMD Ryzen 7 5700 · RTX 4060 · 16 GB RAM · 1 TB SSD",
@@ -31,6 +33,7 @@ CATALOGO_PRODUCTOS = [
     {
         "id": 3,
         "nombre": "Tarjeta Gráfica NVIDIA RTX 4060",
+        "marca": "NVIDIA",
         "categoria": "Componentes",
         "descripcion": "8 GB GDDR6 · Ray Tracing · DLSS 3",
         "precio": 329.00,
@@ -43,6 +46,7 @@ CATALOGO_PRODUCTOS = [
     {
         "id": 4,
         "nombre": "Monitor LG UltraGear 27\"",
+        "marca": "LG",
         "categoria": "Monitores",
         "descripcion": "27\" QHD (2560 × 1440) · 165 Hz · 1 ms · IPS",
         "precio": 369.00,
@@ -55,6 +59,7 @@ CATALOGO_PRODUCTOS = [
     {
         "id": 5,
         "nombre": "Audífonos Gaming Logitech G Pro X",
+        "marca": "Logitech",
         "categoria": "Audio",
         "categorias_adicionales": ["Gaming"],
         "descripcion": "Sonido 7.1 · Micrófono Blue VO!CE · Conexión USB",
@@ -68,6 +73,7 @@ CATALOGO_PRODUCTOS = [
     {
         "id": 6,
         "nombre": "Teclado Mecánico RGB",
+        "marca": "Logitech",
         "categoria": "Gaming",
         "descripcion": "Switches mecánicos · RGB personalizable · USB",
         "precio": 89.00,
@@ -80,6 +86,7 @@ CATALOGO_PRODUCTOS = [
     {
         "id": 7,
         "nombre": "Ratón Gaming Pro",
+        "marca": "Razer",
         "categoria": "Gaming",
         "descripcion": "16000 DPI · Sensor óptico · RGB",
         "precio": 59.00,
@@ -92,6 +99,7 @@ CATALOGO_PRODUCTOS = [
     {
         "id": 8,
         "nombre": "Headset Wireless",
+        "marca": "JBL",
         "categoria": "Audio",
         "descripcion": "Sonido envolvente · Batería 20 h · Bluetooth",
         "precio": 149.00,
@@ -104,6 +112,7 @@ CATALOGO_PRODUCTOS = [
     {
         "id": 9,
         "nombre": "Monitor 4K 27\"",
+        "marca": "Samsung",
         "categoria": "Monitores",
         "descripcion": "27\" UHD (3840 × 2160) · 60 Hz · IPS",
         "precio": None,
@@ -116,6 +125,7 @@ CATALOGO_PRODUCTOS = [
     {
         "id": 10,
         "nombre": "SSD NVMe 1 TB",
+        "marca": "Kingston",
         "categoria": "Componentes",
         "descripcion": "Lectura 3500 MB/s · PCIe 3.0 · M.2",
         "precio": None,

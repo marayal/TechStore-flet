@@ -3,6 +3,9 @@ from database.catalogo import CATEGORIAS_PRODUCTO
 from backend.catalogo import (
     es_oferta,
     obtener_catalogo_productos,
+    obtener_marcas,
+    obtener_productos_agrupados_por_marca,
+    obtener_productos_por_marca,
     obtener_productos_en_oferta,
     obtener_productos_por_categoria,
 )
@@ -84,7 +87,7 @@ def _bloque_imagen_simulada(ancho=60, alto=60, color=SUPERFICIE):
 
 # ============ Secciones de la interfaz ============
 
-def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, al_gaming, navegacion, selector_tema):
+def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, al_gaming, al_marca, al_todas_marcas, navegacion, selector_tema):
     # --- Fila 1: logotipo, categor\u00edas, buscador, accesos ---
     logo = ft.Row(
         controls=[
@@ -210,13 +213,28 @@ def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_cate
         ],
         tooltip="Seleccionar categoría",
     )
+    def crear_seleccion_marca(marca):
+        async def seleccionar(e):
+            await al_marca(marca)
+        return seleccionar
+
+    menu_marcas = ft.PopupMenuButton(
+        content=ft.Row(
+            controls=[etiqueta_nav("Marcas"), ft.Icon(ft.Icons.ARROW_DROP_DOWN, size=18, color=TEXTO_SECUNDARIO)],
+            spacing=2, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        ),
+        items=[ft.PopupMenuItem(content=ft.Text("Mostrar todas las marcas"), on_click=al_todas_marcas),
+               *[ft.PopupMenuItem(content=ft.Text(marca), on_click=crear_seleccion_marca(marca))
+                 for marca in obtener_marcas()]],
+        tooltip="Seleccionar marca",
+    )
     fila2 = ft.Row(
         controls=[
             item_nav("Inicio", al_click=al_inicio),
             ft.Container(content=menu_productos, padding=ft.Padding.symmetric(horizontal=16, vertical=8)),
             item_nav("Ofertas", al_click=al_ofertas, insignia=True),
             item_nav("Gaming", al_click=al_gaming),
-            item_nav("Marcas"),
+            ft.Container(content=menu_marcas, padding=ft.Padding.symmetric(horizontal=16, vertical=8)),
             item_nav("Ayuda"),
         ],
         spacing=0,
@@ -809,7 +827,7 @@ def build_app(page: ft.Page):
 
     def actualizar_navegacion(seleccion):
         for nombre, etiqueta in navegacion.items():
-            if nombre in ("Inicio", "Productos", "Ofertas", "Gaming"):
+            if nombre in ("Inicio", "Productos", "Ofertas", "Gaming", "Marcas"):
                 etiqueta.color = ACENTO_VIOLETA if nombre == seleccion else TEXTO_SECUNDARIO
                 etiqueta.weight = ft.FontWeight.BOLD if nombre == seleccion else ft.FontWeight.NORMAL
                 etiqueta.update()
@@ -846,6 +864,9 @@ def build_app(page: ft.Page):
             ],
             spacing=0,
         )
+        await mostrar_seccion_filtrada(seleccion)
+
+    async def mostrar_seccion_filtrada(seleccion):
         for seccion in inicio_secciones:
             seccion.visible = False
             seccion.update()
@@ -858,6 +879,31 @@ def build_app(page: ft.Page):
         await mostrar_productos_filtrados(
             categoria, obtener_productos_por_categoria(categoria),
             "Todavía no hay productos en esta categoría.", "Productos",
+        )
+
+    async def mostrar_todas_las_marcas(e=None):
+        controles = [
+            ft.Row(controls=[
+                ft.Text("Todas las marcas", size=20, weight=ft.FontWeight.BOLD,
+                        color=TEXTO_PRINCIPAL, expand=True),
+                ft.TextButton("Ver todos los productos", on_click=ir_a_todos_los_productos),
+            ]),
+        ]
+        for marca, productos in obtener_productos_agrupados_por_marca().items():
+            controles.extend([
+                ft.Container(height=ESPACIADO_SECCION),
+                ft.Text(marca, size=18, weight=ft.FontWeight.BOLD, color=ACENTO_VIOLETA),
+                ft.Container(height=16),
+                ft.Row(controls=[_tarjeta_producto(p, agregar_al_carrito) for p in productos],
+                       wrap=True, spacing=ESPACIADO_CUADRICULA, run_spacing=ESPACIADO_CUADRICULA),
+            ])
+        seccion_filtrada.content = ft.Column(controls=controles, spacing=0)
+        await mostrar_seccion_filtrada("Marcas")
+
+    async def filtrar_marca(marca):
+        await mostrar_productos_filtrados(
+            marca, obtener_productos_por_marca(marca),
+            "Todavía no hay productos de esta marca.", "Marcas",
         )
 
     async def ir_a_gaming(e=None):
@@ -886,7 +932,7 @@ def build_app(page: ft.Page):
     ]
     contenido.controls = [
         _encabezado(contador_carrito, abrir_carrito, ir_inicio, ir_a_todos_los_productos,
-                    filtrar_categoria, ir_a_ofertas, ir_a_gaming, navegacion, selector_tema),
+                    filtrar_categoria, ir_a_ofertas, ir_a_gaming, filtrar_marca, mostrar_todas_las_marcas, navegacion, selector_tema),
         ft.Container(height=ESPACIADO_SECCION),
         _banner_principal(ir_a_todos_los_productos, ir_a_ofertas),
         ft.Container(height=ESPACIADO_SECCION),

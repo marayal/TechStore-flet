@@ -45,3 +45,25 @@ def obtener_productos_por_categoria(categoria):
 
 def obtener_productos_en_oferta():
     return [producto for producto in obtener_catalogo_productos() if es_oferta(producto)]
+
+
+def obtener_marcas():
+    """Devuelve las marcas del catálogo sin duplicados."""
+    return sorted({producto["marca"] for producto in obtener_catalogo_productos() if producto.get("marca")})
+
+
+def obtener_productos_por_marca(marca):
+    return [producto for producto in obtener_catalogo_productos() if producto.get("marca") == marca]
+
+
+def obtener_productos_agrupados_por_marca():
+    """Agrupa las tarjetas por marca y ordena los nombres de cada grupo."""
+    grupos = {}
+    for producto in obtener_catalogo_productos():
+        marca = producto.get("marca") or "Sin marca"
+        grupos.setdefault(marca, []).append(producto)
+
+    return {
+        marca: sorted(grupos[marca], key=lambda producto: producto["nombre"].casefold())
+        for marca in sorted(grupos, key=str.casefold)
+    }

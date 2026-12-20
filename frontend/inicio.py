@@ -85,9 +85,17 @@ def _bloque_imagen_simulada(ancho=60, alto=60, color=SUPERFICIE):
     )
 
 
+# Datos de contacto de Tech Store
+# Completa las URL con los perfiles oficiales de la empresa.
+REDES_SOCIALES = {
+    "Facebook": "https://www.facebook.com/techstore",
+    "Instagram": "https://www.instagram.com/techstore/",
+    "TikTok": "https://www.tiktok.com/@techstore",
+}
+
 # ============ Secciones de la interfaz ============
 
-def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, al_gaming, al_marca, al_todas_marcas, navegacion, selector_tema):
+def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, al_gaming, al_marca, al_todas_marcas, al_ayuda, navegacion, selector_tema):
     # --- Fila 1: logotipo, categor\u00edas, buscador, accesos ---
     logo = ft.Row(
         controls=[
@@ -235,7 +243,7 @@ def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_cate
             item_nav("Ofertas", al_click=al_ofertas, insignia=True),
             item_nav("Gaming", al_click=al_gaming),
             ft.Container(content=menu_marcas, padding=ft.Padding.symmetric(horizontal=16, vertical=8)),
-            item_nav("Ayuda"),
+            item_nav("Ayuda", al_click=al_ayuda),
         ],
         spacing=0,
     )
@@ -827,7 +835,7 @@ def build_app(page: ft.Page):
 
     def actualizar_navegacion(seleccion):
         for nombre, etiqueta in navegacion.items():
-            if nombre in ("Inicio", "Productos", "Ofertas", "Gaming", "Marcas"):
+            if nombre in ("Inicio", "Productos", "Ofertas", "Gaming", "Marcas", "Ayuda"):
                 etiqueta.color = ACENTO_VIOLETA if nombre == seleccion else TEXTO_SECUNDARIO
                 etiqueta.weight = ft.FontWeight.BOLD if nombre == seleccion else ft.FontWeight.NORMAL
                 etiqueta.update()
@@ -874,6 +882,35 @@ def build_app(page: ft.Page):
         seccion_filtrada.update()
         actualizar_navegacion(seleccion)
         await contenido.scroll_to(offset=0, duration=300)
+
+    async def ir_a_ayuda(e=None):
+        redes = [
+            ft.TextButton(nombre, url=url) if url else
+            ft.Text(nombre + " · Perfil pendiente de configurar", color=TEXTO_SECUNDARIO)
+            for nombre, url in REDES_SOCIALES.items()
+        ]
+        seccion_filtrada.content = ft.Column(
+            controls=[
+                ft.Row(controls=[
+                    ft.Text("Ayuda", size=20, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL, expand=True),
+                    ft.TextButton("Volver a Inicio", on_click=ir_inicio),
+                ]),
+                ft.Container(height=16),
+                ft.Text("Sobre Tech Store", size=18, weight=ft.FontWeight.BOLD, color=ACENTO_VIOLETA),
+                ft.Text("Somos una empresa dedicada a la venta de productos de tecnología.", color=TEXTO_PRINCIPAL),
+                ft.Container(height=ESPACIADO_SECCION),
+                ft.Text("Contacto", size=18, weight=ft.FontWeight.BOLD, color=ACENTO_VIOLETA),
+                ft.Text("Dirección física: Cartago, Costa Rica", color=TEXTO_PRINCIPAL),
+                ft.TextButton("Teléfono: 25252525", url="tel:+50625252525"),
+                ft.TextButton("Correo: servicioalcliente@TechStore.com", url="mailto:servicioalcliente@TechStore.com"),
+                ft.TextButton("WhatsApp: 87878787", url="https://wa.me/50687878787"),
+                ft.Container(height=ESPACIADO_SECCION),
+                ft.Text("Redes sociales", size=18, weight=ft.FontWeight.BOLD, color=ACENTO_VIOLETA),
+                *redes,
+            ],
+            spacing=8,
+        )
+        await mostrar_seccion_filtrada("Ayuda")
 
     async def filtrar_categoria(categoria):
         await mostrar_productos_filtrados(
@@ -932,7 +969,7 @@ def build_app(page: ft.Page):
     ]
     contenido.controls = [
         _encabezado(contador_carrito, abrir_carrito, ir_inicio, ir_a_todos_los_productos,
-                    filtrar_categoria, ir_a_ofertas, ir_a_gaming, filtrar_marca, mostrar_todas_las_marcas, navegacion, selector_tema),
+                    filtrar_categoria, ir_a_ofertas, ir_a_gaming, filtrar_marca, mostrar_todas_las_marcas, ir_a_ayuda, navegacion, selector_tema),
         ft.Container(height=ESPACIADO_SECCION),
         _banner_principal(ir_a_todos_los_productos, ir_a_ofertas),
         ft.Container(height=ESPACIADO_SECCION),

@@ -18,6 +18,11 @@ ESPACIADO_SECCION = 24
 RADIO_ESQUINA = 12
 ALTO_BANNER = 260
 ANCHO_TARJETA_PRODUCTO = 210
+ALTO_TARJETA_PRODUCTO = 360
+ALTO_IMAGEN_PRODUCTO = 140
+ALTO_NOMBRE_PRODUCTO = 40
+ALTO_DESCRIPCION_PRODUCTO = 34
+ALTO_PRECIO_PRODUCTO = 24
 ANCHO_PANEL_CARRITO = 440
 ESPACIADO_CUADRICULA = 16
 
@@ -369,15 +374,24 @@ def _tarjeta_producto(producto, al_agregar):
 
     imagen_control = ft.Image(
         src=imagen,
-        width=ANCHO_TARJETA_PRODUCTO - 32,
-        height=140,
+        width=ANCHO_TARJETA_PRODUCTO - 48,
+        height=ALTO_IMAGEN_PRODUCTO - 16,
         fit=ft.BoxFit.CONTAIN,
         error_content=ft.Icon(ft.Icons.IMAGE, size=40, color=TEXTO_SECUNDARIO),
     )
 
     imagen_con_badges = ft.Stack(
+        width=ANCHO_TARJETA_PRODUCTO - 32,
+        height=ALTO_IMAGEN_PRODUCTO,
         controls=[
-            imagen_control,
+            ft.Container(
+                content=imagen_control,
+                width=ANCHO_TARJETA_PRODUCTO - 32,
+                height=ALTO_IMAGEN_PRODUCTO,
+                alignment=ft.Alignment.CENTER,
+                bgcolor=SUPERFICIE,
+                border_radius=8,
+            ),
             corazon,
         ] + ([badge] if badge else []),
     )
@@ -409,12 +423,22 @@ def _tarjeta_producto(producto, al_agregar):
                 alignment=ft.Alignment.CENTER,
             ),
             ft.Container(height=12),
-            ft.Text(nombre, size=14, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS),
+            ft.Container(
+                height=ALTO_NOMBRE_PRODUCTO,
+                alignment=ft.Alignment.TOP_LEFT,
+                content=ft.Text(nombre, size=14, weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL,
+                                max_lines=2, overflow=ft.TextOverflow.ELLIPSIS),
+            ),
             ft.Container(height=6),
-            ft.Text(especificaciones, size=12, color=TEXTO_SECUNDARIO, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS),
+            ft.Container(
+                height=ALTO_DESCRIPCION_PRODUCTO,
+                alignment=ft.Alignment.TOP_LEFT,
+                content=ft.Text(especificaciones, size=12, color=TEXTO_SECUNDARIO,
+                                max_lines=2, overflow=ft.TextOverflow.ELLIPSIS),
+            ),
             ft.Container(height=10),
-            precio_fila,
-            ft.Container(height=10),
+            ft.Container(height=ALTO_PRECIO_PRODUCTO, alignment=ft.Alignment.CENTER_LEFT, content=precio_fila),
+            ft.Container(expand=True),
             btn_agregar,
         ],
         spacing=0,
@@ -426,6 +450,7 @@ def _tarjeta_producto(producto, al_agregar):
         border_radius=RADIO_ESQUINA,
         padding=16,
         width=ANCHO_TARJETA_PRODUCTO,
+        height=ALTO_TARJETA_PRODUCTO,
     )
 
 

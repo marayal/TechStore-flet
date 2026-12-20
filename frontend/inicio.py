@@ -1,5 +1,6 @@
 import flet as ft
-from frontend.catalogo import CATALOGO_PRODUCTOS
+from database.catalogo import CATALOGO_PRODUCTOS
+from backend.carrito import Carrito
 # ============ Constantes de diseño ============
 # Colores (ajustables para personalizar la tienda)
 FONDO_GENERAL = "#090811"
@@ -17,6 +18,7 @@ ESPACIADO_SECCION = 24
 RADIO_ESQUINA = 12
 ALTO_BANNER = 260
 ANCHO_TARJETA_PRODUCTO = 210
+ANCHO_PANEL_CARRITO = 440
 ESPACIADO_CUADRICULA = 16
 
 # Claves y textos de la secci\u00f3n "Todos los productos" (ajustables)
@@ -27,12 +29,13 @@ MENSAJE_CATALOGO_VACIO = "No hay productos disponibles por el momento."
 
 # ============ Helpers de componentes ============
 
-def _boton_relleno(texto, icono=None, color_fondo=ACENTO_VIOLETA, ancho=None):
+def _boton_relleno(texto, icono=None, color_fondo=ACENTO_VIOLETA, ancho=None, al_click=None):
     return ft.FilledButton(
         texto,
         icon=icono,
         style=ft.ButtonStyle(bgcolor=color_fondo),
         width=ancho,
+        on_click=al_click,
     )
 
 
@@ -69,7 +72,7 @@ def _bloque_imagen_simulada(ancho=60, alto=60, color=SUPERFICIE):
 
 # ============ Secciones de la interfaz ============
 
-def _encabezado():
+def _encabezado(contador_carrito, al_abrir_carrito):
     # --- Fila 1: logotipo, categor\u00edas, buscador, accesos ---
     logo = ft.Row(
         controls=[
@@ -114,7 +117,7 @@ def _encabezado():
         alignment=ft.MainAxisAlignment.CENTER,
     )
 
-    def _acceso(icono, texto, contador=False):
+    def _acceso(icono, texto, contador=False, al_click=None):
         controles = [
             ft.Icon(icono, size=18, color=TEXTO_PRINCIPAL),
             ft.Text(texto, size=13, color=TEXTO_PRINCIPAL),
@@ -122,7 +125,7 @@ def _encabezado():
         if contador:
             controles.append(
                 ft.Container(
-                    content=ft.Text("0", size=11, color=TEXTO_PRINCIPAL),
+                    content=contador_carrito,
                     bgcolor=ACENTO_VIOLETA,
                     border_radius=10,
                     padding=ft.Padding.symmetric(horizontal=6, vertical=2),
@@ -137,13 +140,14 @@ def _encabezado():
             bgcolor=SUPERFICIE_TARJETA,
             border_radius=20,
             padding=ft.Padding.symmetric(horizontal=12, vertical=8),
+            on_click=al_click,
         )
 
     fila_derecha = ft.Row(
         controls=[
             _acceso(ft.Icons.PERSON, "Mi cuenta"),
             _acceso(ft.Icons.FAVORITE_BORDER, "Favoritos"),
-            _acceso(ft.Icons.SHOPPING_CART, "Carrito", contador=True),
+            _acceso(ft.Icons.SHOPPING_CART, "Carrito", contador=True, al_click=al_abrir_carrito),
         ],
         spacing=12,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -334,7 +338,7 @@ def _fila_categorias():
     )
 
 
-def _tarjeta_producto(producto):
+def _tarjeta_producto(producto, al_agregar):
     # Datos obtenidos desde el catalogo temporal (frontend/catalogo.py)
     nombre = producto["nombre"]
     especificaciones = producto["descripcion"]
@@ -391,7 +395,12 @@ def _tarjeta_producto(producto):
     else:
         precio_fila = precio_texto
 
-    btn_agregar = _boton_relleno("Agregar al carrito", icono=ft.Icons.SHOPPING_CART, ancho=ANCHO_TARJETA_PRODUCTO - 32)
+    btn_agregar = _boton_relleno(
+        "Agregar al carrito",
+        icono=ft.Icons.SHOPPING_CART,
+        ancho=ANCHO_TARJETA_PRODUCTO - 32,
+        al_click=lambda e: al_agregar(producto["id"], e.control),
+    )
 
     contenido = ft.Column(
         controls=[
@@ -420,9 +429,9 @@ def _tarjeta_producto(producto):
     )
 
 
-def _productos_destacados(al_ver_todos=None):
+def _productos_destacados(al_agregar, al_ver_todos=None):
     productos = [p for p in CATALOGO_PRODUCTOS if p["destacado"]]
-    tarjetas = [_tarjeta_producto(p) for p in productos]
+    tarjetas = [_tarjeta_producto(p, al_agregar) for p in productos]
 
     texto_ver_todos = ft.Text(
         "Ver todos los productos \u203a",
@@ -462,11 +471,11 @@ def _productos_destacados(al_ver_todos=None):
     )
 
 
-def _todos_los_productos():
+def _todos_los_productos(al_agregar):
     # Reutiliza el cat\u00e1logo temporal y la misma tarjeta de producto
     if CATALOGO_PRODUCTOS:
         cuadricula = ft.Row(
-            controls=[_tarjeta_producto(p) for p in CATALOGO_PRODUCTOS],
+            controls=[_tarjeta_producto(p, al_agregar) for p in CATALOGO_PRODUCTOS],
             wrap=True,
             spacing=ESPACIADO_CUADRICULA,
             run_spacing=ESPACIADO_CUADRICULA,
@@ -587,11 +596,139 @@ def build_app(page: ft.Page):
     page.bgcolor = FONDO_GENERAL
     page.padding = 0
     page.spacing = 0
-    page.scroll = ft.ScrollMode.ALWAYS
+    page.scroll = None
+
+    carrito = Carrito()
+    botones_usados = {}
+    contador_carrito = ft.Text("0", size=11, color=TEXTO_PRINCIPAL)
+    fondo_carrito = ft.Container(
+        visible=False,
+        bgcolor="#99000000",
+        on_click=lambda e: cerrar_carrito(e),
+    )
+    panel_carrito = ft.Container(
+        visible=False,
+        right=0,
+        top=0,
+        bottom=0,
+        width=min(ANCHO_PANEL_CARRITO, page.width or ANCHO_PANEL_CARRITO),
+        bgcolor=SUPERFICIE_TARJETA,
+        padding=16,
+    )
+
+    def crear_accion(operacion, producto_id):
+        def manejar(e):
+            if operacion(producto_id):
+                actualizar_carrito()
+        return manejar
+
+    def construir_panel():
+        lineas, total = carrito.get_items()
+        filas = []
+        for linea in lineas:
+            producto_id = linea["id"]
+            cantidad = linea["cantidad"]
+            quitar_una = carrito.eliminar if cantidad == 1 else carrito.decrementar
+            filas.append(ft.Container(
+                bgcolor=SUPERFICIE,
+                border_radius=RADIO_ESQUINA,
+                padding=12,
+                content=ft.Column(
+                    controls=[
+                        ft.Text(linea["nombre"], size=16, weight=ft.FontWeight.BOLD,
+                                color=TEXTO_PRINCIPAL),
+                        ft.Text(f"Precio unitario: ${linea['precio']:,.2f}",
+                                color=TEXTO_SECUNDARIO),
+                        ft.Row(
+                            controls=[
+                                ft.IconButton(icon=ft.Icons.REMOVE, tooltip="Quitar una unidad",
+                                              on_click=crear_accion(quitar_una, producto_id)),
+                                ft.Text(str(cantidad), color=TEXTO_PRINCIPAL),
+                                ft.IconButton(icon=ft.Icons.ADD, tooltip="Agregar una unidad",
+                                              on_click=crear_accion(carrito.incrementar, producto_id)),
+                                ft.Container(expand=True),
+                                ft.IconButton(icon=ft.Icons.DELETE_OUTLINE, tooltip="Eliminar producto",
+                                              on_click=crear_accion(carrito.eliminar, producto_id)),
+                            ],
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        ),
+                        ft.Text(f"Total del producto: ${linea['subtotal']:,.2f}",
+                                weight=ft.FontWeight.BOLD, color=TEXTO_PRINCIPAL),
+                    ],
+                    spacing=4,
+                ),
+            ))
+        lista = ft.Column(
+            controls=filas or [ft.Text("El carrito está vacío.", color=TEXTO_SECUNDARIO)],
+            scroll=ft.ScrollMode.AUTO,
+            expand=True,
+            spacing=12,
+        )
+        return ft.Column(
+            controls=[
+                ft.Row(
+                    controls=[
+                        ft.Text("Carrito de compras", size=20, weight=ft.FontWeight.BOLD,
+                                color=TEXTO_PRINCIPAL, expand=True),
+                        ft.TextButton("Cerrar", on_click=cerrar_carrito),
+                    ],
+                ),
+                lista,
+                ft.Container(height=1, bgcolor=BORDE_TENU),
+                ft.Text(f"Cantidad total de productos: {carrito.contador}", color=TEXTO_PRINCIPAL),
+                ft.Text(f"Monto total: ${total:,.2f}", size=18, weight=ft.FontWeight.BOLD,
+                        color=TEXTO_PRINCIPAL),
+            ],
+            expand=True,
+            spacing=12,
+        )
+
+    def actualizar_carrito():
+        contador_carrito.value = str(carrito.contador)
+        contador_carrito.update()
+        for producto_id, botones in botones_usados.items():
+            cantidad = carrito.obtener(producto_id) or 0
+            texto = f"Agregar otra ({cantidad})" if cantidad else "Agregar al carrito"
+            for boton in botones:
+                if boton.content != texto:
+                    boton.content = texto
+                    boton.update()
+        if panel_carrito.visible:
+            panel_carrito.content = construir_panel()
+            panel_carrito.update()
+
+    def agregar_al_carrito(producto_id, boton):
+        if carrito.agregar(producto_id):
+            botones = botones_usados.setdefault(producto_id, [])
+            if not any(existente is boton for existente in botones):
+                botones.append(boton)
+            actualizar_carrito()
+            if not panel_carrito.visible:
+                abrir_carrito(None)
+
+    def abrir_carrito(e):
+        panel_carrito.content = construir_panel()
+        panel_carrito.visible = True
+        fondo_carrito.visible = True
+        fondo_carrito.update()
+        panel_carrito.update()
+
+    def cerrar_carrito(e):
+        panel_carrito.visible = False
+        fondo_carrito.visible = False
+        panel_carrito.update()
+        fondo_carrito.update()
+
+    def ajustar_panel(e):
+        panel_carrito.width = min(ANCHO_PANEL_CARRITO, page.width or ANCHO_PANEL_CARRITO)
+        panel_carrito.update()
+
+    page.on_resize = ajustar_panel
 
     contenido = ft.Column(
         controls=[],
         scroll=ft.ScrollMode.AUTO,
+        expand=True,
         spacing=0,
     )
 
@@ -602,15 +739,15 @@ def build_app(page: ft.Page):
         )
 
     contenido.controls = [
-        _encabezado(),
+        _encabezado(contador_carrito, abrir_carrito),
         ft.Container(height=ESPACIADO_SECCION),
         _banner_principal(),
         ft.Container(height=ESPACIADO_SECCION),
         _fila_categorias(),
         ft.Container(height=ESPACIADO_SECCION),
-        _productos_destacados(al_ver_todos=ir_a_todos_los_productos),
+        _productos_destacados(agregar_al_carrito, al_ver_todos=ir_a_todos_los_productos),
         ft.Container(height=ESPACIADO_SECCION),
-        _todos_los_productos(),
+        _todos_los_productos(agregar_al_carrito),
         ft.Container(height=ESPACIADO_SECCION),
         _banner_ofertas(),
         ft.Container(height=ESPACIADO_SECCION),
@@ -618,4 +755,8 @@ def build_app(page: ft.Page):
         ft.Container(height=ESPACIADO_SECCION),
     ]
 
-    page.add(contenido)
+    page.add(ft.Stack(
+        controls=[contenido, fondo_carrito, panel_carrito],
+        fit=ft.StackFit.EXPAND,
+        expand=True,
+    ))

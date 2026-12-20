@@ -40,7 +40,7 @@ def obtener_producto_por_id(producto_id):
 
 
 def obtener_productos_por_categoria(categoria):
-    return [producto for producto in obtener_catalogo_productos() if producto["categoria"] == categoria]
+    return [producto for producto in obtener_catalogo_productos() if producto["categoria"] == categoria or categoria in producto.get("categorias_adicionales", [])]
 
 
 def obtener_productos_en_oferta():

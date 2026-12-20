@@ -84,7 +84,7 @@ def _bloque_imagen_simulada(ancho=60, alto=60, color=SUPERFICIE):
 
 # ============ Secciones de la interfaz ============
 
-def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, navegacion, selector_tema):
+def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, al_gaming, navegacion, selector_tema):
     # --- Fila 1: logotipo, categor\u00edas, buscador, accesos ---
     logo = ft.Row(
         controls=[
@@ -215,7 +215,7 @@ def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_cate
             item_nav("Inicio", al_click=al_inicio),
             ft.Container(content=menu_productos, padding=ft.Padding.symmetric(horizontal=16, vertical=8)),
             item_nav("Ofertas", al_click=al_ofertas, insignia=True),
-            item_nav("Gaming"),
+            item_nav("Gaming", al_click=al_gaming),
             item_nav("Marcas"),
             item_nav("Ayuda"),
         ],
@@ -809,7 +809,7 @@ def build_app(page: ft.Page):
 
     def actualizar_navegacion(seleccion):
         for nombre, etiqueta in navegacion.items():
-            if nombre in ("Inicio", "Productos", "Ofertas"):
+            if nombre in ("Inicio", "Productos", "Ofertas", "Gaming"):
                 etiqueta.color = ACENTO_VIOLETA if nombre == seleccion else TEXTO_SECUNDARIO
                 etiqueta.weight = ft.FontWeight.BOLD if nombre == seleccion else ft.FontWeight.NORMAL
                 etiqueta.update()
@@ -860,6 +860,12 @@ def build_app(page: ft.Page):
             "Todavía no hay productos en esta categoría.", "Productos",
         )
 
+    async def ir_a_gaming(e=None):
+        await mostrar_productos_filtrados(
+            "Gaming", obtener_productos_por_categoria("Gaming"),
+            "Todavía no hay productos relacionados con Gaming.", "Gaming",
+        )
+
     async def ir_a_ofertas(e=None):
         await mostrar_productos_filtrados(
             "Ofertas", obtener_productos_en_oferta(),
@@ -880,7 +886,7 @@ def build_app(page: ft.Page):
     ]
     contenido.controls = [
         _encabezado(contador_carrito, abrir_carrito, ir_inicio, ir_a_todos_los_productos,
-                    filtrar_categoria, ir_a_ofertas, navegacion, selector_tema),
+                    filtrar_categoria, ir_a_ofertas, ir_a_gaming, navegacion, selector_tema),
         ft.Container(height=ESPACIADO_SECCION),
         _banner_principal(ir_a_todos_los_productos, ir_a_ofertas),
         ft.Container(height=ESPACIADO_SECCION),

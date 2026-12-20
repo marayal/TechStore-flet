@@ -11,6 +11,8 @@ from backend.catalogo import (
 )
 from backend.carrito import Carrito
 from frontend.temas import MODOS_TEMA, aplicar_tema
+from frontend.sesion import crear_panel_login
+from frontend.sesion import crear_panel_login
 # ============ Constantes de diseño ============
 # Colores (ajustables para personalizar la tienda)
 FONDO_GENERAL = ft.Colors.SURFACE
@@ -95,7 +97,7 @@ REDES_SOCIALES = {
 
 # ============ Secciones de la interfaz ============
 
-def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, al_gaming, al_marca, al_todas_marcas, al_ayuda, navegacion, selector_tema):
+def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, al_gaming, al_marca, al_todas_marcas, al_ayuda, al_mi_cuenta, navegacion, selector_tema):
     # --- Fila 1: logotipo, categor\u00edas, buscador, accesos ---
     logo = ft.Row(
         controls=[
@@ -171,7 +173,7 @@ def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_cate
     fila_derecha = ft.Row(
         controls=[
             selector_tema,
-            _acceso(ft.Icons.PERSON, "Mi cuenta"),
+            _acceso(ft.Icons.PERSON, "Mi cuenta", al_click=al_mi_cuenta),
             _acceso(ft.Icons.FAVORITE_BORDER, "Favoritos"),
             _acceso(ft.Icons.SHOPPING_CART, "Carrito", contador=True, al_click=al_abrir_carrito),
         ],
@@ -689,6 +691,23 @@ def build_app(page: ft.Page):
         etiqueta_tema.update()
         page.update()
 
+    def cerrar_panel_login(e=None):
+        panel_dialogo.open = False
+        panel_dialogo.update()
+
+    panel_login = crear_panel_login(
+        al_cerrar=cerrar_panel_login,
+        al_iniciar_sesion=lambda usuario, password: None,
+        al_crear_cuenta=lambda e=None: None,
+    )
+    panel_dialogo = panel_login["abrir"]()
+
+    def abrir_panel_login(e=None):
+        panel_dialogo.open = True
+        panel_dialogo.update()
+
+    panel_dialogo.open = False
+
     selector_tema = ft.PopupMenuButton(
         content=ft.Row(
             controls=[ft.Icon(ft.Icons.PALETTE, size=18, color=TEXTO_PRINCIPAL),
@@ -883,6 +902,37 @@ def build_app(page: ft.Page):
         actualizar_navegacion(seleccion)
         await contenido.scroll_to(offset=0, duration=300)
 
+    async def ir_a_mi_cuenta(e=None):
+        abrir_panel_login()
+        tarjeta = ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Row(controls=[
+                        ft.Text("Mi cuenta", size=22, weight=ft.FontWeight.BOLD,
+                                color=TEXTO_PRINCIPAL, expand=True),
+                        ft.TextButton("Cerrar", icon=ft.Icons.CLOSE, on_click=ir_inicio),
+                    ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                    ft.Container(height=1, bgcolor=BORDE_TENU),
+                    ft.Container(height=12),
+                    ft.Icon(ft.Icons.PERSON, size=48, color=ACENTO_VIOLETA),
+                    ft.Text("Tu cuenta de Tech Store", size=18, weight=ft.FontWeight.BOLD,
+                            color=TEXTO_PRINCIPAL),
+                    ft.Text("Aquí podrás consultar la información de tu cuenta cuando esté disponible.",
+                            color=TEXTO_SECUNDARIO, text_align=ft.TextAlign.CENTER),
+                ],
+                spacing=12,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            width=420,
+            bgcolor=SUPERFICIE_TARJETA,
+            border_radius=RADIO_ESQUINA,
+            padding=24,
+        )
+        seccion_filtrada.content = ft.Row(
+            controls=[tarjeta], alignment=ft.MainAxisAlignment.CENTER,
+        )
+        await mostrar_seccion_filtrada("Mi cuenta")
+
     async def ir_a_ayuda(e=None):
         redes = [
             ft.TextButton(nombre, url=url) if url else
@@ -969,7 +1019,7 @@ def build_app(page: ft.Page):
     ]
     contenido.controls = [
         _encabezado(contador_carrito, abrir_carrito, ir_inicio, ir_a_todos_los_productos,
-                    filtrar_categoria, ir_a_ofertas, ir_a_gaming, filtrar_marca, mostrar_todas_las_marcas, ir_a_ayuda, navegacion, selector_tema),
+                    filtrar_categoria, ir_a_ofertas, ir_a_gaming, filtrar_marca, mostrar_todas_las_marcas, ir_a_ayuda, abrir_panel_login, navegacion, selector_tema),
         ft.Container(height=ESPACIADO_SECCION),
         _banner_principal(ir_a_todos_los_productos, ir_a_ofertas),
         ft.Container(height=ESPACIADO_SECCION),
@@ -978,7 +1028,7 @@ def build_app(page: ft.Page):
     ]
 
     page.add(ft.Stack(
-        controls=[contenido, fondo_carrito, panel_carrito],
+        controls=[contenido, fondo_carrito, panel_carrito, panel_dialogo],
         fit=ft.StackFit.EXPAND,
         expand=True,
     ))

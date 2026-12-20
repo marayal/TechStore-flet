@@ -14,7 +14,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": "Más vendido",
         "destacado": True,
-        "imagen": "images/laptop_asus.svg",
+        "imagen": "images/laptop_asus.webp",
     },
     {
         "id": 2,
@@ -41,7 +41,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": None,
         "destacado": True,
-        "imagen": "images/gpu_rtx.svg",
+        "imagen": "images/gpu_rtx.webp",
     },
     {
         "id": 4,
@@ -54,7 +54,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": None,
         "destacado": True,
-        "imagen": "images/monitor_lg.svg",
+        "imagen": "images/monitor_lg.webp",
     },
     {
         "id": 5,
@@ -68,7 +68,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": None,
         "destacado": True,
-        "imagen": "images/audifonos_logitech.svg",
+        "imagen": "images/audifonos_logitech.webp",
     },
     {
         "id": 6,
@@ -81,7 +81,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": None,
         "destacado": False,
-        "imagen": "images/teclado_mecanico.svg",
+        "imagen": "images/teclado_mecanico.webp",
     },
     {
         "id": 7,
@@ -94,7 +94,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": None,
         "etiqueta": None,
         "destacado": False,
-        "imagen": "images/raton_gaming.svg",
+        "imagen": "images/raton_gaming.webp",
     },
     {
         "id": 8,
@@ -107,7 +107,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": 17,
         "etiqueta": "Oferta",
         "destacado": False,
-        "imagen": "images/headset_wireless.svg",
+        "imagen": "images/headset_wireless.webp",
     },
     {
         "id": 9,
@@ -120,7 +120,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": 10,
         "etiqueta": "Oferta",
         "destacado": False,
-        "imagen": "images/monitor_4k.svg",
+        "imagen": "images/monitor_4k.webp",
     },
     {
         "id": 10,
@@ -133,7 +133,7 @@ CATALOGO_PRODUCTOS = [
         "descuento": 20,
         "etiqueta": "Oferta",
         "destacado": False,
-        "imagen": "images/ssd_nvme.svg",
+        "imagen": "images/ssd_nvme.webp",
     },
 ]
 

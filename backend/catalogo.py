@@ -1,3 +1,4 @@
+import unicodedata
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from database.catalogo import CATALOGO_PRODUCTOS, obtener_producto_por_id as buscar_producto
@@ -67,3 +68,23 @@ def obtener_productos_agrupados_por_marca():
         marca: sorted(grupos[marca], key=lambda producto: producto["nombre"].casefold())
         for marca in sorted(grupos, key=str.casefold)
     }
+
+
+def normalizar_busqueda(texto):
+    """Permite buscar sin distinguir mayusculas ni tildes."""
+    texto = unicodedata.normalize("NFKD", texto.casefold())
+    return "".join(c for c in texto if not unicodedata.combining(c))
+
+
+def buscar_productos(consulta):
+    palabras = normalizar_busqueda(consulta).split()
+    if not palabras:
+        return []
+    resultados = []
+    for producto in obtener_catalogo_productos():
+        campos = [producto.get("nombre", ""), producto.get("marca", ""),
+                  producto.get("categoria", ""), *producto.get("categorias_adicionales", [])]
+        texto = normalizar_busqueda(" ".join(campos))
+        if all(palabra in texto for palabra in palabras):
+            resultados.append(producto)
+    return resultados

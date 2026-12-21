@@ -3,6 +3,7 @@ from database.catalogo import CATEGORIAS_PRODUCTO
 from backend.catalogo import (
     es_oferta,
     obtener_catalogo_productos,
+    buscar_productos,
     obtener_marcas,
     obtener_productos_agrupados_por_marca,
     obtener_productos_por_marca,
@@ -97,7 +98,7 @@ REDES_SOCIALES = {
 
 # ============ Secciones de la interfaz ============
 
-def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, al_gaming, al_marca, al_todas_marcas, al_ayuda, al_mi_cuenta, navegacion, selector_tema):
+def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_categoria, al_ofertas, al_gaming, al_marca, al_todas_marcas, al_ayuda, al_mi_cuenta, al_buscar, navegacion, selector_tema):
     # --- Fila 1: logotipo, categor\u00edas, buscador, accesos ---
     logo = ft.Row(
         controls=[
@@ -121,7 +122,11 @@ def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_cate
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
     )
 
+    async def ejecutar_busqueda(e=None):
+        await al_buscar(campo_busqueda.value or "")
+
     campo_busqueda = ft.TextField(
+        on_submit=ejecutar_busqueda,
         hint_text="Buscar productos, marcas o categor\u00edas...",
         hint_style=ft.TextStyle(color=TEXTO_SECUNDARIO),
         border=ft.Border.all(1, BORDE_TENU),
@@ -134,6 +139,7 @@ def _encabezado(contador_carrito, al_abrir_carrito, al_inicio, al_todos, al_cate
     btn_buscar = ft.FilledButton(
         "",
         icon=ft.Icons.SEARCH,
+        on_click=ejecutar_busqueda,
         style=ft.ButtonStyle(bgcolor=ACENTO_VIOLETA),
         width=44,
     )
@@ -962,6 +968,16 @@ def build_app(page: ft.Page):
         )
         await mostrar_seccion_filtrada("Ayuda")
 
+    async def buscar_en_catalogo(consulta):
+        consulta = consulta.strip()
+        if not consulta:
+            await ir_a_todos_los_productos()
+            return
+        await mostrar_productos_filtrados(
+            f"Resultados para: {consulta}", buscar_productos(consulta),
+            "No se encontraron productos para esta busqueda.", "Productos",
+        )
+
     async def filtrar_categoria(categoria):
         await mostrar_productos_filtrados(
             categoria, obtener_productos_por_categoria(categoria),
@@ -1019,7 +1035,7 @@ def build_app(page: ft.Page):
     ]
     contenido.controls = [
         _encabezado(contador_carrito, abrir_carrito, ir_inicio, ir_a_todos_los_productos,
-                    filtrar_categoria, ir_a_ofertas, ir_a_gaming, filtrar_marca, mostrar_todas_las_marcas, ir_a_ayuda, abrir_panel_login, navegacion, selector_tema),
+                    filtrar_categoria, ir_a_ofertas, ir_a_gaming, filtrar_marca, mostrar_todas_las_marcas, ir_a_ayuda, abrir_panel_login, buscar_en_catalogo, navegacion, selector_tema),
         ft.Container(height=ESPACIADO_SECCION),
         _banner_principal(ir_a_todos_los_productos, ir_a_ofertas),
         ft.Container(height=ESPACIADO_SECCION),
